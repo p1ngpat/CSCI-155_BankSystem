@@ -6,8 +6,8 @@ import java.util.List;
 
 /** Console UI with safe-input prompts 
  * @Author: Team Red 
- * @Version:2.0
- * */
+ * @Version: 2.1
+ */
 public class BankApp {
     private final Scanner in = new Scanner(System.in);
     private final List<Account> accounts = new ArrayList<Account>();
@@ -16,7 +16,11 @@ public class BankApp {
     public static void main(String[] args) {
         new BankApp().run();
     }
-
+/*
+ * Main loop of the application
+ * Display the menu, reads the user's choice 
+ * calls appropriate methods
+ */
     private void run() {
         boolean running = true;
         while (running) {
@@ -35,7 +39,7 @@ public class BankApp {
             else System.out.println("Invalid choice. Try 1-10.");
         }
     }
-
+// Prints the main menu options to console
     private void printMenu() {
         System.out.println();
         System.out.println("=== Simple Banking System ===");
@@ -52,7 +56,9 @@ public class BankApp {
         System.out.print("> ");
     }
 
-    // ---- Helpers for safe input ----
+    /* ---- Helpers for safe input ----
+     * Prompts user for non-empty string    
+   */
     private String promptNonEmpty(String label) {
         while (true) {
             System.out.print(label);
@@ -62,7 +68,7 @@ public class BankApp {
             System.out.println("Please enter a non-empty value.");
         }
     }
-
+// prompts user for valid double value 
     private double promptDouble(String label) {
         while (true) {
             System.out.print(label);
@@ -74,40 +80,55 @@ public class BankApp {
             }
         }
     }
-
+// prompts user for a non-negative double value
+    private double promptNonNegativeDouble(String label) {
+        while (true) {
+            double v = promptDouble(label);
+            if (v >= 0.0) return v;
+            System.out.println("Please enter a non-negative number.");
+        }
+    }
+// finds account in the list by its account number
     private Account findByNumber(String acct) {
+        String key = normalizeAcct(acct);
         for (int i = 0; i < accounts.size(); i++) {
             Account a = accounts.get(i);
-            if (a.getAccountNumber().equals(acct)) return a;
+            if (normalizeAcct(a.getAccountNumber()).equals(key)) return a;
         }
         return null;
     }
- // prevent account duplication
+
+    // prevent account duplication (case/whitespace-insensitive)
     private boolean existsAccountNumber(String acct) {
+        String key = normalizeAcct(acct);
         for (int i = 0; i < accounts.size(); i++) {
-            if (accounts.get(i).getAccountNumber().equals(acct)) {
+            if (normalizeAcct(accounts.get(i).getAccountNumber()).equals(key)) {
                 return true;
             }
         }
         return false;
     }
-
+// whitespace trimming and upper-case converter 
+    private String normalizeAcct(String s) {
+        return (s == null) ? "" : s.trim().toUpperCase();
+    }
 
     // ---- Menu actions ----
     private void create(String type) {
+        // 1) Ask for customer details FIRST
         String cid = promptNonEmpty("Customer ID: ");
         String cname = promptNonEmpty("Customer name: ");
         Customer owner = new Customer(cid, cname);
 
-        // keep asking until we get a unique account number
+        // 2) Enforce unique account number
         String acct;
         while (true) {
-            acct = promptNonEmpty("New account number: ");
+            acct = normalizeAcct(promptNonEmpty("New account number: "));
             if (!existsAccountNumber(acct)) break;
             System.out.println("That account number already exists. Please choose another.");
         }
 
-        double opening = promptDouble("Opening balance: ");
+        double opening = promptNonNegativeDouble("Opening balance: ");
 
         Account a;
         if (type.equals("Checking")) a = new CheckingAccount(acct, owner, opening);
@@ -117,8 +138,7 @@ public class BankApp {
         accounts.add(a);
         System.out.println(type + " account created: " + a);
     }
-
-
+//Method for transaction deposits 
     private void deposit() {
         String acct = promptNonEmpty("Account number: ");
         Account a = findByNumber(acct);
@@ -131,7 +151,7 @@ public class BankApp {
             System.out.println("Error: " + ex.getMessage());
         }
     }
-
+//Method for withdrawal transactions 
     private void withdraw() {
         String acct = promptNonEmpty("Account number: ");
         Account a = findByNumber(acct);
@@ -144,7 +164,7 @@ public class BankApp {
             System.out.println("Error: " + ex.getMessage());
         }
     }
-
+//Method for account details 
     private void display() {
         String acct = promptNonEmpty("Account number: ");
         Account a = findByNumber(acct);
@@ -152,11 +172,12 @@ public class BankApp {
         System.out.println(a);
         System.out.println("Owner: " + a.getOwner());
     }
-
+//Method to remoce account from the system
     private void remove() {
         String acct = promptNonEmpty("Account number to remove: ");
+        String key = normalizeAcct(acct);
         for (int i = 0; i < accounts.size(); i++) {
-            if (accounts.get(i).getAccountNumber().equals(acct)) {
+            if (normalizeAcct(accounts.get(i).getAccountNumber()).equals(key)) {
                 Account removed = accounts.remove(i);
                 System.out.println("Removed: " + removed);
                 return;
@@ -165,10 +186,12 @@ public class BankApp {
         System.out.println("Account not found.");
     }
 
+    // Calls BankManager to perform end-of-month processing 
     private void admin() {
         manager.admin(accounts);
     }
 
+    //displays bank statistics
     private void stats() {
         double total = 0.0;
         int zeroCount = 0;
